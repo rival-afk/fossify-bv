@@ -12,7 +12,7 @@
 
     <org.fossify.commons.views.MySquareImageView
         android:id="@+id/launcher_icon"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="@dimen/launcher_icon_size"
         android:layout_gravity="center_horizontal|bottom" />
 

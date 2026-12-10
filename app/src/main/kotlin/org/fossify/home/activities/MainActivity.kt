@@ -11,6 +11,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT
 import android.content.pm.ActivityInfo
@@ -35,6 +36,7 @@ import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.animation.DecelerateInterpolator
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.net.toUri
@@ -132,6 +134,17 @@ class MainActivity : SimpleActivity(), FlingListener {
         private const val ANIMATION_DURATION = 150L
         private const val APP_DRAWER_CLOSE_DELAY = 300L
         private const val APP_DRAWER_STATE = "app_drawer_state"
+
+        /** Static graphite wallpapers shipped with the fork; no live wallpaper. */
+        fun applyWallpaper(context: Context) {
+            try {
+                val drawable = ContextCompat.getDrawable(context, R.drawable.wallpaper_contour)
+                    ?: return
+                WallpaperManager.getInstance(context).setBitmap(drawable.toBitmap())
+            } catch (_: Exception) {
+                // Cosmetic only: never block the launcher on a wallpaper change.
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -609,15 +622,7 @@ class MainActivity : SimpleActivity(), FlingListener {
 
         if (!config.wasHomeScreenInit) {
             ensureBackgroundThread {
-                // Tablet fork: replace the factory glossy wallpaper with one flat graphite
-                // surface. No live wallpaper, no color extraction work, no glowing blobs.
-                try {
-                    val wallpaper = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
-                    wallpaper.eraseColor(Color.parseColor("#141516"))
-                    WallpaperManager.getInstance(this@MainActivity).setBitmap(wallpaper)
-                } catch (_: Exception) {
-                    // The wallpaper is cosmetic; never block the launcher on it.
-                }
+                applyWallpaper(this@MainActivity)
                 getDefaultAppPackages(launchers)
                 config.wasHomeScreenInit = true
                 binding.homeScreenGrid.root.fetchGridItems()
@@ -1162,7 +1167,7 @@ class MainActivity : SimpleActivity(), FlingListener {
                         widgetId = -1,
                         shortcutId = "",
                         icon = null,
-                        docked = true,
+                        docked = false,
                         parentId = null
                     )
                 homeScreenGridItems.add(dialerIcon)
@@ -1189,7 +1194,7 @@ class MainActivity : SimpleActivity(), FlingListener {
                         widgetId = -1,
                         shortcutId = "",
                         icon = null,
-                        docked = true,
+                        docked = false,
                         parentId = null
                     )
                 homeScreenGridItems.add(messengerIcon)
@@ -1219,7 +1224,7 @@ class MainActivity : SimpleActivity(), FlingListener {
                         widgetId = -1,
                         shortcutId = "",
                         icon = null,
-                        docked = true,
+                        docked = false,
                         parentId = null
                     )
                 homeScreenGridItems.add(browserIcon)
@@ -1251,7 +1256,7 @@ class MainActivity : SimpleActivity(), FlingListener {
                         widgetId = -1,
                         shortcutId = "",
                         icon = null,
-                        docked = true,
+                        docked = false,
                         parentId = null
                     )
                     homeScreenGridItems.add(storeIcon)
@@ -1282,12 +1287,46 @@ class MainActivity : SimpleActivity(), FlingListener {
                         widgetId = -1,
                         shortcutId = "",
                         icon = null,
-                        docked = true,
+                        docked = false,
                         parentId = null
                     )
                 homeScreenGridItems.add(cameraIcon)
             }
         } catch (_: Exception) {
+        }
+
+        // Tablet fork: a few more real apps on the top row, with labels, so the
+        // home screen is a usable grid instead of a bare dock.
+        val extraPackages = arrayOf(
+            "com.android.settings",
+            "com.termux",
+            "org.videolan.vlc",
+            "org.fdroid.fdroid",
+            "ru.zdevs.zarchiver",
+            "com.brave.browser"
+        )
+        extraPackages.forEachIndexed { column, packageName ->
+            val launcher = appLaunchers.firstOrNull { it.packageName == packageName } ?: return@forEachIndexed
+            homeScreenGridItems.add(
+                HomeScreenGridItem(
+                    id = null,
+                    left = column,
+                    top = 0,
+                    right = column,
+                    bottom = 0,
+                    page = 0,
+                    packageName = launcher.packageName,
+                    activityName = "",
+                    title = launcher.title,
+                    type = ITEM_TYPE_ICON,
+                    className = "",
+                    widgetId = -1,
+                    shortcutId = "",
+                    icon = null,
+                    docked = false,
+                    parentId = null
+                )
+            )
         }
 
         homeScreenGridItemsDB.insertAll(homeScreenGridItems)

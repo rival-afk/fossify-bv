@@ -79,6 +79,9 @@ android {
             )
             if (keystorePropertiesFile.exists() || hasSigningVars()) {
                 signingConfig = signingConfigs.getByName("release")
+            } else {
+                // Fork: publish the release APK with the standard Android debug key.
+                signingConfig = signingConfigs.getByName("debug")
             }
         }
     }

@@ -2,30 +2,39 @@
 
 A small tablet/battery-oriented fork of [Fossify Launcher](https://github.com/FossifyOrg/Launcher) 1.10.0.
 
-Upstream stays intact — this fork carries only four local changes.
+Upstream stays intact — this fork carries only a handful of local changes.
 
 ## Changes from upstream
 
 1. `app/src/main/AndroidManifest.xml`
    - removed `android:screenOrientation="portrait"` from `MainActivity` so the launcher works in landscape on tablets;
-   - added `android.permission.SET_WALLPAPER` for the one-time flat wallpaper below.
-2. `app/src/main/kotlin/org/fossify/home/helpers/Constants.kt`
-   - default home grid 6 columns × 5 rows (was 5 × 6);
-   - drawer defaults to 6 columns in both orientations.
-3. `app/src/main/kotlin/org/fossify/home/helpers/Config.kt`
-   - drawer column default comes from the shared tablet constant instead of `portrait_column_count`.
-4. `app/src/main/kotlin/org/fossify/home/activities/MainActivity.kt`
-   - on first launch only, sets a flat graphite `#141516` wallpaper, replacing the factory glossy 3D wallpaper. No live wallpaper, no color extraction.
+   - added `SET_WALLPAPER` for the one-time static wallpaper below.
+2. Grid defaults (`helpers/Constants.kt`, `helpers/Config.kt`)
+   - home grid 6 columns × 5 rows (was 5 × 6); drawer defaults to 6 columns.
+3. Smaller icons (`res/values/dimens.xml`)
+   - `launcher_icon_size` 55dp → 36dp.
+4. Populated home screen (`activities/MainActivity.kt`)
+   - default dialer/messenger/browser/store/camera are placed as regular grid items with labels instead of an unlabeled dock;
+   - six extra shortcuts (Settings, Termux, VLC, F-Droid, ZArchiver, Brave) on the top row;
+   - on first launch only, applies the static bundled wallpaper `wallpaper_contour.png`. No live wallpaper.
+5. Wallpaper assets (`app/src/main/res/drawable-nodpi/`)
+   - `wallpaper_contour.png` and `wallpaper_arcs.png`, 2880×1920, generated procedurally: dark graphite, thin contour/arc geometry, one quiet amber mark. No gradients, glows or WebView.
+6. Debug builds keep the canonical package `org.fossify.home`; release builds are signed with the standard Android debug key, so a release APK can be installed with `adb install`.
 
 Everything else — the View-based UI, native search, app drawer, icon cache, widget support — is upstream Fossify code.
-No WebView, no `INTERNET` permission, no background services are added.
+No WebView, no `INTERNET` permission, no new background services are added.
+
+## Wallpapers
+
+Both files are copied to the tablet at `/sdcard/Wallpapers/` (`contour.png`, `arcs.png`).
+Pick either one from Android Settings → Wallpaper; the launcher only sets a default on its very first launch.
 
 ## Design direction
 
 Quiet, exact, instrument-like home for a long-running tablet. One neutral graphite ramp, no gradients/glows/emoji as icons,
-no decorative widgets. The app grid is the only "rich" element.
+no decorative widgets. The app grid and the contour drawing are the only visual interest.
 
-## Build
+## Build and release
 
 ```powershell
 $env:JAVA_HOME = 'F:\libs\jdk17'
@@ -33,7 +42,16 @@ $env:ANDROID_HOME = 'C:\Users\afa76\AppData\Local\Android\Sdk'
 .\gradlew.bat --no-daemon :app:assembleFossDebug
 ```
 
-APK: `app/build/outputs/apk/foss/debug/app-foss-debug.apk` (debug key, package `org.fossify.home`).
+Release helper (a version argument is mandatory):
+
+```powershell
+.\make.bat x   # major: 1.10.1 -> 2.0.0
+.\make.bat y   # minor: 1.10.1 -> 1.11.0
+.\make.bat z   # patch: 1.10.1 -> 1.10.2
+```
+
+It bumps `VERSION_NAME`/`VERSION_CODE`, builds the signed release APK, commits and pushes to `main`, then creates a
+GitHub release with the APK attached. Without x/y/z it refuses to run.
 
 ## Credit and license
 

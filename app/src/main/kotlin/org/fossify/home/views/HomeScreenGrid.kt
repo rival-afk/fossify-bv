@@ -1520,7 +1520,8 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
         } else {
             0
         }
-        iconSize = min(cellWidth, cellHeight) - 2 * iconMargin
+        // Tablet fork: smaller, centered icons with room for labels.
+        iconSize = ((min(cellWidth, cellHeight) - 2 * iconMargin) * 0.6f).toInt()
         pageIndicatorsYPos = (rowCount - 1) * cellHeight + extraYMargin
         for (i in 0 until columnCount) {
             for (j in 0 until rowCount) {
@@ -1863,7 +1864,7 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
 
     private fun Canvas.drawItemInCell(item: HomeScreenGridItem, cell: Rect) {
         if (item.id != draggedItem?.id) {
-            val drawableX = cell.left + iconMargin
+            val drawableX = cell.left + (cellWidth - iconSize) / 2
 
             val drawable = if (item.type == ITEM_TYPE_FOLDER) {
                 item.toFolder().generateDrawable()
@@ -1881,7 +1882,7 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
                     drawableY + iconSize
                 )
             } else {
-                val drawableY = cell.top + iconMargin
+                val drawableY = cell.top + (cellHeight - iconSize) / 4
                 drawable?.setBounds(
                     drawableX,
                     drawableY,
@@ -1891,7 +1892,7 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
 
                 if (item.id != draggedItem?.id && item.title.isNotEmpty() && context.config.showHomeAppLabels) {
                     val textX = cell.left.toFloat() + labelSideMargin
-                    val textY = cell.top.toFloat() + iconSize + iconMargin + labelSideMargin
+                    val textY = (drawableY + iconSize + labelSideMargin).toFloat()
                     val textPaintToUse = if (item.parentId == null) {
                         textPaint
                     } else {
